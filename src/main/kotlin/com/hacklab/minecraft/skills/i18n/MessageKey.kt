@@ -168,6 +168,27 @@ enum class MessageKey(val path: String) {
     EVALUATE_RESULT("evaluate.result"),
     EVALUATE_SELF("evaluate.self"),
 
+    // Anatomy
+    ANATOMY_HEADER("anatomy.header"),
+    ANATOMY_HP("anatomy.hp"),
+    ANATOMY_STR("anatomy.str"),
+    ANATOMY_DEX("anatomy.dex"),
+    ANATOMY_STAMINA("anatomy.stamina"),
+    ANATOMY_HP_DESC_0("anatomy.hp_desc_0"),
+    ANATOMY_HP_DESC_1("anatomy.hp_desc_1"),
+    ANATOMY_HP_DESC_2("anatomy.hp_desc_2"),
+    ANATOMY_HP_DESC_3("anatomy.hp_desc_3"),
+    ANATOMY_STR_DESC_0("anatomy.str_desc_0"),
+    ANATOMY_STR_DESC_1("anatomy.str_desc_1"),
+    ANATOMY_STR_DESC_2("anatomy.str_desc_2"),
+    ANATOMY_STR_DESC_3("anatomy.str_desc_3"),
+    ANATOMY_STR_DESC_4("anatomy.str_desc_4"),
+    ANATOMY_DEX_DESC_0("anatomy.dex_desc_0"),
+    ANATOMY_DEX_DESC_1("anatomy.dex_desc_1"),
+    ANATOMY_DEX_DESC_2("anatomy.dex_desc_2"),
+    ANATOMY_DEX_DESC_3("anatomy.dex_desc_3"),
+    ANATOMY_DEX_DESC_4("anatomy.dex_desc_4"),
+
     // Crafting
     CRAFTING_SUCCESS("crafting.success"),
     CRAFTING_QUALITY("crafting.quality"),

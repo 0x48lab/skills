@@ -29,6 +29,7 @@ class TargetManager(private val plugin: Skills) {
         val messageKey = when (action) {
             is TargetingAction.CastSpell -> MessageKey.MAGIC_TARGETING
             is TargetingAction.Evaluate -> MessageKey.MAGIC_TARGETING
+            is TargetingAction.Anatomy -> MessageKey.MAGIC_TARGETING
             is TargetingAction.Lore -> MessageKey.MAGIC_TARGETING
             is TargetingAction.Tame -> MessageKey.MAGIC_TARGETING
             is TargetingAction.Snoop -> MessageKey.MAGIC_TARGETING
@@ -38,6 +39,7 @@ class TargetManager(private val plugin: Skills) {
         val actionName = when (action) {
             is TargetingAction.CastSpell -> action.spell.displayName
             is TargetingAction.Evaluate -> "Evaluate"
+            is TargetingAction.Anatomy -> "Anatomy"
             is TargetingAction.Lore -> "Animal Lore"
             is TargetingAction.Tame -> "Tame"
             is TargetingAction.Snoop -> "Snoop"
@@ -87,6 +89,7 @@ class TargetManager(private val plugin: Skills) {
         val isValid = when (val action = state.action) {
             is TargetingAction.CastSpell -> validateSpellTarget(action.spell, target, player)
             is TargetingAction.Evaluate -> target is Player
+            is TargetingAction.Anatomy -> target is org.bukkit.entity.LivingEntity && target != player
             is TargetingAction.Lore -> true // Any living entity
             is TargetingAction.Tame -> true // Will be validated in taming handler
             is TargetingAction.Snoop -> target is Player && target != player

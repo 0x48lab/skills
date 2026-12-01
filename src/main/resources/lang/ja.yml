@@ -172,6 +172,27 @@ evaluate:
   result: "<aqua>{player}のマナ: {mana}"
   self: "<aqua>あなたのマナ: {mana}"
 
+anatomy:
+  header: "<gold>═══ Anatomy: {target} ═══"
+  hp: "<red>体力: <white>{value}"
+  str: "<yellow>筋力: <white>{value}"
+  dex: "<green>敏捷: <white>{value}"
+  stamina: "<aqua>スタミナ: <white>{value}"
+  hp_desc_0: "瀕死だ"
+  hp_desc_1: "ひどく傷ついている"
+  hp_desc_2: "少し傷ついている"
+  hp_desc_3: "無傷のようだ"
+  str_desc_0: "ひ弱そうだ"
+  str_desc_1: "人並みの力だ"
+  str_desc_2: "がっしりしている"
+  str_desc_3: "たくましい"
+  str_desc_4: "怪力の持ち主だ"
+  dex_desc_0: "動きが鈍い"
+  dex_desc_1: "人並みの身のこなしだ"
+  dex_desc_2: "機敏だ"
+  dex_desc_3: "とても素早い"
+  dex_desc_4: "目にも止まらぬ速さだ"
+
 # クラフトメッセージ
 crafting:
   success: "<green>{item}を作成しました！"

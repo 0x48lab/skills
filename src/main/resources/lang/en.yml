@@ -172,6 +172,27 @@ evaluate:
   result: "<aqua>{player}'s Mana: {mana}"
   self: "<aqua>Your Mana: {mana}"
 
+anatomy:
+  header: "<gold>═══ Anatomy: {target} ═══"
+  hp: "<red>Health: <white>{value}"
+  str: "<yellow>Strength: <white>{value}"
+  dex: "<green>Dexterity: <white>{value}"
+  stamina: "<aqua>Stamina: <white>{value}"
+  hp_desc_0: "near death"
+  hp_desc_1: "badly wounded"
+  hp_desc_2: "slightly wounded"
+  hp_desc_3: "appears unhurt"
+  str_desc_0: "looks rather feeble"
+  str_desc_1: "of average strength"
+  str_desc_2: "somewhat strong"
+  str_desc_3: "very strong"
+  str_desc_4: "superhumanly strong"
+  dex_desc_0: "very clumsy"
+  dex_desc_1: "of average agility"
+  dex_desc_2: "quite nimble"
+  dex_desc_3: "very agile"
+  dex_desc_4: "lightning fast"
+
 # Crafting messages
 crafting:
   success: "<green>Crafted {item}!"

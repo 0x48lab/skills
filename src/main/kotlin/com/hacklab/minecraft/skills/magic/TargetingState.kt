@@ -10,6 +10,7 @@ import java.util.*
 sealed class TargetingAction {
     data class CastSpell(val spell: SpellType, val useScroll: Boolean = false) : TargetingAction()
     data object Evaluate : TargetingAction()
+    data object Anatomy : TargetingAction()
     data object Lore : TargetingAction()
     data object Tame : TargetingAction()
     data object Snoop : TargetingAction()

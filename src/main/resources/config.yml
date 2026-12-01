@@ -83,6 +83,7 @@ cooldowns:
   animal_lore: 3
   arms_lore: 3
   evaluate: 5
+  anatomy: 5
   cast_spell: 2
   meditation: 30
 

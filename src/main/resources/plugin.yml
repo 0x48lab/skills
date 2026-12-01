@@ -56,6 +56,10 @@ commands:
     description: Evaluate another player's mana
     usage: /evaluate
 
+  anatomy:
+    description: Examine a player's or creature's physical condition (HP, STR, DEX)
+    usage: /anatomy
+
   skilladmin:
     description: Admin commands for skills
     usage: /skilladmin <subcommand>

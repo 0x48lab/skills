@@ -175,6 +175,11 @@ class TargetingListener(private val plugin: Skills) : Listener {
                     )
                 }
             }
+            is TargetingAction.Anatomy -> {
+                if (entityTarget != null) {
+                    com.hacklab.minecraft.skills.combat.AnatomyInspector.inspect(plugin, player, entityTarget)
+                }
+            }
             is TargetingAction.Lore -> {
                 if (entityTarget != null) {
                     plugin.animalLoreManager.showLore(player, entityTarget)

@@ -545,6 +545,7 @@ class Skills : JavaPlugin() {
         getCommand("tame")?.setExecutor(TameCommand(this))
         getCommand("lore")?.setExecutor(LoreCommand(this))
         getCommand("evaluate")?.setExecutor(EvaluateCommand(this))
+        getCommand("anatomy")?.setExecutor(AnatomyCommand(this))
 
         // Admin commands
         val adminCmd = SkillAdminCommand(this)

@@ -71,3 +71,24 @@ class EvaluateCommand(private val plugin: Skills) : CommandExecutor {
         return true
     }
 }
+
+class AnatomyCommand(private val plugin: Skills) : CommandExecutor {
+    override fun onCommand(sender: CommandSender, command: Command, label: String, args: Array<String>): Boolean {
+        if (sender !is Player) {
+            plugin.messageSender.send(sender, MessageKey.SYSTEM_PLAYER_ONLY)
+            return true
+        }
+
+        // Check cooldown
+        if (plugin.cooldownManager.isOnCooldown(sender.uniqueId, CooldownAction.ANATOMY)) {
+            val remaining = plugin.cooldownManager.getRemainingCooldown(sender.uniqueId, CooldownAction.ANATOMY)
+            plugin.messageSender.send(sender, MessageKey.COOLDOWN_ACTIVE, "seconds" to remaining.toString())
+            return true
+        }
+
+        // Enter targeting mode for anatomy (HP / STR / DEX of a player or creature)
+        plugin.targetManager.startTargeting(sender, TargetingAction.Anatomy)
+        plugin.cooldownManager.setCooldown(sender.uniqueId, CooldownAction.ANATOMY)
+        return true
+    }
+}

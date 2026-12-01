@@ -75,6 +75,7 @@ enum class CooldownAction(val configKey: String, val defaultCooldown: Int) {
     ANIMAL_LORE("animal_lore", 3),
     ARMS_LORE("arms_lore", 3),
     EVALUATE("evaluate", 5),
+    ANATOMY("anatomy", 5),
     CAST_SPELL("cast_spell", 2),  // Base cooldown between spell casts
     USE_SCROLL("use_scroll", 1),  // Prevent double-firing
     MEDITATION("meditation", 30),
