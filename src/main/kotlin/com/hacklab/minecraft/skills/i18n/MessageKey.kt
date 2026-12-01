@@ -133,6 +133,7 @@ enum class MessageKey(val path: String) {
     THIEF_STEAL_ITEM_MOVED("thief.steal_item_moved"),
     THIEF_STEAL_TARGET_OFFLINE("thief.steal_target_offline"),
     THIEF_TOO_FAR("thief.too_far"),
+    THIEF_CRIME_BLOCKED("thief.crime_blocked"),
     THIEF_STEAL_SKILL_TOO_LOW("thief.steal_skill_too_low"),
     THIEF_STEAL_EQUIP_SKILL_TOO_LOW("thief.steal_equip_skill_too_low"),
     THIEF_POISON_APPLIED("thief.poison_applied"),

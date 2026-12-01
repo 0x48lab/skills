@@ -133,6 +133,7 @@ thief:
   steal_item_moved: "<gray>The item was moved."
   steal_target_offline: "<red>Target went offline."
   too_far: "<red>Target is too far away."
+  crime_blocked: "<yellow>🛡 Crime mode is OFF, so you cannot snoop or steal. Use /noty crime on to do it intentionally (penalties apply)."
   steal_skill_too_low: "<red>Your Stealing skill is too low for this item. (Required: {required})"
   steal_equip_skill_too_low: "<red>Your Stealing skill is too low to steal equipped items. (Required: {required})"
   poison_applied: "<dark_green>{level} applied ({charges} charges)."

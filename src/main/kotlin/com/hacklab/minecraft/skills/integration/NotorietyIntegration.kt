@@ -22,6 +22,8 @@ class NotorietyIntegration(private val plugin: Skills) {
     private var addAlignmentMethod: java.lang.reflect.Method? = null
     private var recordCrimeMethod: java.lang.reflect.Method? = null
     private var crimeTypeClass: Class<*>? = null
+    private var markCriminalMethod: java.lang.reflect.Method? = null
+    private var isCrimeBlockedMethod: java.lang.reflect.Method? = null
 
     /**
      * Initialize the integration by finding the Notoriety plugin
@@ -69,6 +71,14 @@ class NotorietyIntegration(private val plugin: Skills) {
             } catch (e: Exception) {
                 plugin.logger.warning("recordCrime method not found (older Notoriety version?): ${e.message}")
             }
+
+            // 犯罪者タイマー・犯罪防止トグル（新しいNotoriety のみ。古い版では null のまま）
+            markCriminalMethod = try {
+                apiInstance?.javaClass?.getMethod("markCriminal", UUID::class.java)
+            } catch (e: NoSuchMethodException) { null }
+            isCrimeBlockedMethod = try {
+                apiInstance?.javaClass?.getMethod("isCrimeBlocked", UUID::class.java)
+            } catch (e: NoSuchMethodException) { null }
 
             plugin.logger.info("Notoriety integration enabled.")
             return true
@@ -129,9 +139,32 @@ class NotorietyIntegration(private val plugin: Skills) {
      * If alignment is still >= 0 after normal penalty, force it to [minAlignment].
      */
     fun ensureGray(playerId: UUID, minAlignment: Int = GRAY_ALIGNMENT_ON_CRIME) {
+        // 新しいNotoriety: 犯罪者タイマーで一定時間灰に固定（取引等で即座に青へ戻れない）
+        if (markCriminalMethod != null) {
+            try {
+                markCriminalMethod?.invoke(apiInstance, playerId)
+                return
+            } catch (e: Exception) {
+                plugin.logger.warning("Failed to mark criminal: ${e.message}")
+            }
+        }
+        // 古いNotoriety: Alignment を負にして灰にする
         val current = getAlignment(playerId) ?: return
         if (current >= 0) {
             setAlignment(playerId, minAlignment)
+        }
+    }
+
+    /**
+     * 犯罪防止中（Notoriety の犯罪モードOFF）か。true の間は犯罪行為を取り消す。古いNotoriety では常に false
+     */
+    fun isCrimeBlocked(playerId: UUID): Boolean {
+        if (!isAvailable() || isCrimeBlockedMethod == null) return false
+        return try {
+            isCrimeBlockedMethod?.invoke(apiInstance, playerId) as? Boolean ?: false
+        } catch (e: Exception) {
+            plugin.logger.warning("Failed to check crime prevention: ${e.message}")
+            false
         }
     }
 

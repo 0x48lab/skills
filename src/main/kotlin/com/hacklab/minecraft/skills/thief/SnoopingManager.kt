@@ -34,6 +34,12 @@ class SnoopingManager(private val plugin: Skills) {
             return SnoopResult.INVALID_TARGET
         }
 
+        // 犯罪モードOFFならのぞき見（＝盗みの入口）を取り消す
+        if (plugin.notorietyIntegration.isCrimeBlocked(snooper.uniqueId)) {
+            plugin.messageSender.send(snooper, MessageKey.THIEF_CRIME_BLOCKED)
+            return SnoopResult.INVALID_TARGET
+        }
+
         // Distance check
         val snoopRange = plugin.skillsConfig.snoopRange
         if (snooper.world != target.world || snooper.location.distance(target.location) > snoopRange) {

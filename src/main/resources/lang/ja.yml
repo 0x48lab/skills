@@ -133,6 +133,7 @@ thief:
   steal_item_moved: "<gray>アイテムが移動されました。"
   steal_target_offline: "<red>対象がオフラインになりました。"
   too_far: "<red>対象が遠すぎます。"
+  crime_blocked: "<yellow>🛡 犯罪モードがOFFのため、のぞき見・盗みはできません。意図的に行う場合は /noty crime on（ペナルティあり）"
   steal_skill_too_low: "<red>このアイテムを盗むにはStealingスキルが足りません。（必要: {required}）"
   steal_equip_skill_too_low: "<red>装備品を盗むにはStealingスキルが足りません。（必要: {required}）"
   poison_applied: "<dark_green>{level}を塗りました（{charges}回分）。"
