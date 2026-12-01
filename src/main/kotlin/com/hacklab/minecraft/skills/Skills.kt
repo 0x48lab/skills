@@ -185,6 +185,9 @@ class Skills : JavaPlugin() {
 
     // Scoreboard
     lateinit var scoreboardManager: ScoreboardManager
+
+    // Anatomy vision (damage numbers / overhead HP for skilled players)
+    lateinit var anatomyVisionManager: com.hacklab.minecraft.skills.combat.AnatomyVisionManager
         private set
 
     // Stamina
@@ -290,6 +293,11 @@ class Skills : JavaPlugin() {
         }
         if (::meditationListener.isInitialized) {
             meditationListener.cleanup()
+        }
+
+        // Remove anatomy damage numbers / overhead HP displays
+        if (::anatomyVisionManager.isInitialized) {
+            anatomyVisionManager.shutdown()
         }
 
         // Cleanup scoreboard (restore all players to mainScoreboard)
@@ -456,6 +464,7 @@ class Skills : JavaPlugin() {
 
         pm.registerEvents(PlayerListener(this), this)
         pm.registerEvents(CombatListener(this), this)
+        anatomyVisionManager = com.hacklab.minecraft.skills.combat.AnatomyVisionManager(this).also { it.start() }
         pm.registerEvents(ArmorListener(this), this)
         pm.registerEvents(CraftingListener(this), this)
         pm.registerEvents(GatheringListener(this), this)
