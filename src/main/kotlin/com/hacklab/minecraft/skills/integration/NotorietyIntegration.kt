@@ -24,6 +24,7 @@ class NotorietyIntegration(private val plugin: Skills) {
     private var crimeTypeClass: Class<*>? = null
     private var markCriminalMethod: java.lang.reflect.Method? = null
     private var isCrimeBlockedMethod: java.lang.reflect.Method? = null
+    private var getCrimeModeStateMethod: java.lang.reflect.Method? = null
 
     /**
      * Initialize the integration by finding the Notoriety plugin
@@ -78,6 +79,9 @@ class NotorietyIntegration(private val plugin: Skills) {
             } catch (e: NoSuchMethodException) { null }
             isCrimeBlockedMethod = try {
                 apiInstance?.javaClass?.getMethod("isCrimeBlocked", UUID::class.java)
+            } catch (e: NoSuchMethodException) { null }
+            getCrimeModeStateMethod = try {
+                apiInstance?.javaClass?.getMethod("getCrimeModeState", UUID::class.java)
             } catch (e: NoSuchMethodException) { null }
 
             plugin.logger.info("Notoriety integration enabled.")
@@ -152,6 +156,18 @@ class NotorietyIntegration(private val plugin: Skills) {
         val current = getAlignment(playerId) ?: return
         if (current >= 0) {
             setAlignment(playerId, minAlignment)
+        }
+    }
+
+    /**
+     * 犯罪モードの状態（true=ON, false=OFF）。犯罪防止が無効・古いNotoriety・未ロードなら null（表示しない）
+     */
+    fun getCrimeModeState(playerId: UUID): Boolean? {
+        if (!isAvailable() || getCrimeModeStateMethod == null) return null
+        return try {
+            getCrimeModeStateMethod?.invoke(apiInstance, playerId) as? Boolean
+        } catch (e: Exception) {
+            null
         }
     }
 

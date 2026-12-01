@@ -126,6 +126,14 @@ class ScoreboardManager(private val plugin: Skills) {
         fun showSection(section: ScoreboardSection, configEnabled: Boolean): Boolean =
             configEnabled && data.isSectionVisible(section)
 
+        // === Crime Mode (Notoriety) ===
+        // 犯罪モードを常に表示（ON は危険な状態なので目立たせる）。Notoriety がない・犯罪防止が無効なら非表示
+        when (plugin.notorietyIntegration.getCrimeModeState(player.uniqueId)) {
+            true -> setScore(objective, "§c§l⚔ Crime: ON", score--)
+            false -> setScore(objective, "§aCrime: OFF", score--)
+            null -> {}
+        }
+
         // === Title Section ===
         if (showSection(ScoreboardSection.TITLE, cfg.scoreboardShowTitle)) {
             val titleParts = plugin.skillTitleManager.getPlayerTitleParts(player, useJapanese = false)
