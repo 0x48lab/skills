@@ -137,11 +137,12 @@ class SurvivalListener(private val plugin: Skills) : Listener {
             DamageCause.FIRE,
             DamageCause.FIRE_TICK,
             DamageCause.LAVA,
-            DamageCause.HOT_FLOOR,  // Magma blocks
             DamageCause.LIGHTNING   // Lightning strikes
         )
 
-        if (event.cause !in validCauses) return
+        // 26.2+: magma blocks / campfires are reported as CONTACT (HOT_FLOOR is no longer fired)
+        val heatContact = EnvironmentalDamage.heatContactDifficulty(event.cause, event.damageSource.damageType.key)
+        if (event.cause !in validCauses && heatContact == null) return
         val player = event.entity as? Player ?: return
 
         val data = plugin.playerDataManager.getPlayerData(player)
@@ -152,9 +153,8 @@ class SurvivalListener(private val plugin: Skills) : Listener {
             DamageCause.LAVA -> 60       // Hardest - lava
             DamageCause.LIGHTNING -> 50  // Hard - lightning
             DamageCause.FIRE -> 30       // Medium - standing in fire
-            DamageCause.HOT_FLOOR -> 25  // Medium-easy - magma blocks
             DamageCause.FIRE_TICK -> 20  // Easy - burning
-            else -> 20
+            else -> heatContact ?: 20    // Magma block 25 / campfire 30
         }
 
         // Try to gain skill
@@ -335,6 +335,8 @@ class SurvivalListener(private val plugin: Skills) : Listener {
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     fun onContactDamage(event: EntityDamageEvent) {
         if (event.cause != DamageCause.CONTACT) return
+        // Magma blocks / campfires are heat (Heat Resistance), not Endurance
+        if (EnvironmentalDamage.heatContactDifficulty(event.cause, event.damageSource.damageType.key) != null) return
         val player = event.entity as? Player ?: return
 
         val data = plugin.playerDataManager.getPlayerData(player)

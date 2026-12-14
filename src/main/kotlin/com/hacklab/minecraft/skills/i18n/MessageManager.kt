@@ -5,6 +5,7 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.MiniMessage
 import org.bukkit.configuration.file.YamlConfiguration
 import java.io.File
+import java.io.InputStreamReader
 import java.util.concurrent.ConcurrentHashMap
 
 class MessageManager(private val plugin: Skills) {
@@ -35,7 +36,13 @@ class MessageManager(private val plugin: Skills) {
         Language.entries.forEach { lang ->
             val file = File(langFolder, "${lang.code}.yml")
             if (file.exists()) {
-                messages[lang] = YamlConfiguration.loadConfiguration(file)
+                val config = YamlConfiguration.loadConfiguration(file)
+                // Fall back to the bundled file for keys missing from an older copy on disk
+                // (the on-disk file is never overwritten, so new keys would show as raw paths)
+                plugin.getResource("lang/${lang.code}.yml")?.use { stream ->
+                    config.setDefaults(YamlConfiguration.loadConfiguration(InputStreamReader(stream, Charsets.UTF_8)))
+                }
+                messages[lang] = config
                 plugin.logger.info("Loaded language file: ${lang.code}.yml")
             }
         }

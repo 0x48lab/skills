@@ -15,13 +15,53 @@ import org.bukkit.event.inventory.InventoryType
 import org.bukkit.event.inventory.PrepareAnvilEvent
 import org.bukkit.inventory.AnvilInventory
 import org.bukkit.Material
+import org.bukkit.NamespacedKey
+import org.bukkit.event.inventory.BrewEvent
+import org.bukkit.event.inventory.ClickType
+import org.bukkit.event.inventory.InventoryAction
+import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.meta.Damageable
+import org.bukkit.persistence.PersistentDataType
 
 class CraftingListener(private val plugin: Skills) : Listener {
+
+    // Marks potions produced by a brewing stand that haven't been taken out yet.
+    // Only these may grant Cooking gains / bonuses; otherwise any potion could be put
+    // into the stand and taken out again repeatedly.
+    private val brewedKey = NamespacedKey(plugin, "brewed_unclaimed")
+
+    /**
+     * Whether a click on an output slot really moves the item out of it.
+     * CraftBukkit fires click events even when vanilla does nothing (e.g. the result
+     * slot clicked with a different item on the cursor = InventoryAction.NOTHING),
+     * so skill processing must not rely on the event alone.
+     */
+    private fun takesItemFromSlot(event: InventoryClickEvent): Boolean {
+        return when (event.action) {
+            InventoryAction.PICKUP_ALL,
+            InventoryAction.PICKUP_HALF,
+            InventoryAction.PICKUP_SOME,
+            InventoryAction.PICKUP_ONE,
+            InventoryAction.MOVE_TO_OTHER_INVENTORY,
+            InventoryAction.DROP_ALL_SLOT,
+            InventoryAction.DROP_ONE_SLOT -> true
+            // Output slots can't accept items, so a swap only works into an empty slot
+            InventoryAction.HOTBAR_SWAP -> when (event.click) {
+                ClickType.NUMBER_KEY -> event.whoClicked.inventory.getItem(event.hotbarButton)?.type?.isAir != false
+                ClickType.SWAP_OFFHAND -> event.whoClicked.inventory.itemInOffHand.type.isAir
+                else -> false
+            }
+            else -> false
+        }
+    }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onCraftItem(event: CraftItemEvent) {
         val player = event.whoClicked as? Player ?: return
         val result = event.recipe.result
+
+        // Clicks that don't actually take the result must not roll skill gains or quality
+        if (!takesItemFromSlot(event)) return
 
         // Check if this is a skill-craftable item
         if (!plugin.craftingManager.isSkillCraftable(result.type)) {
@@ -61,7 +101,23 @@ class CraftingListener(private val plugin: Skills) : Listener {
         } else {
             // Normal click or stackable items - use default behavior with quality
             val craftCount = if (isShiftClick) calculateCraftCount(event) else 1
+            // Shift-click with no room: vanilla crafts nothing
+            if (craftCount <= 0) return
             val processedResult = plugin.craftingManager.processCraft(player, result.clone(), isShiftClick, craftCount)
+
+            // Clicking onto a matching stack on the cursor (spam-click to fill a stack):
+            // CraftBukkit judged "mergeable" against the unprocessed result. If processing
+            // changed the item (e.g. the food bonus rose with skill), vanilla would refuse the
+            // merge after gains were already rolled. Craft it manually instead so materials
+            // are always consumed for the gain.
+            val cursor = event.cursor
+            if (event.action == InventoryAction.PICKUP_ALL && !cursor.type.isAir &&
+                !cursor.isSimilar(processedResult)) {
+                event.isCancelled = true
+                consumeMaterials(event, 1)
+                giveOrDrop(player, processedResult)
+                return
+            }
             event.inventory.result = processedResult
         }
     }
@@ -129,7 +185,8 @@ class CraftingListener(private val plugin: Skills) : Listener {
             availableSpace /= resultAmount
         }
 
-        return minOf(maxCrafts, availableSpace).coerceAtLeast(1)
+        // 0 = no room: vanilla crafts nothing, so neither must we
+        return minOf(maxCrafts, availableSpace)
     }
 
     /**
@@ -165,6 +222,13 @@ class CraftingListener(private val plugin: Skills) : Listener {
 
         val item = event.currentItem
         if (item == null || item.type == Material.AIR) return
+
+        // Only when the item actually leaves the slot
+        if (!takesItemFromSlot(event)) return
+
+        // Already processed (the rest of a stack after a partial take): the whole stack
+        // was credited on the first take, don't grant gains again
+        if (plugin.craftingManager.foodBonusManager.hasFoodBonus(item)) return
 
         // Check if it's a food item (Cooking skill)
         if (item.type.isEdible || item.type.name.startsWith("COOKED_")) {
@@ -225,11 +289,19 @@ class CraftingListener(private val plugin: Skills) : Listener {
         val anvil = event.inventory as? AnvilInventory ?: return
         val firstItem = anvil.getItem(0) ?: return
 
+        // Only when the result is actually taken
+        if (!takesItemFromSlot(event)) return
+
         // Check if this is a repair operation (item has durability)
         if (!plugin.durabilityManager.isRepairable(firstItem)) return
 
+        // Renaming or adding an enchanted book is not a repair: require restored durability
+        val damageBefore = (firstItem.itemMeta as? Damageable)?.damage ?: return
+        val damageAfter = (result.itemMeta as? Damageable)?.damage ?: return
+        if (damageAfter >= damageBefore) return
+
         // Check if player has enough experience to complete the anvil operation
-        val repairCost = anvil.repairCost
+        val repairCost = (event.view as? org.bukkit.inventory.view.AnvilView)?.repairCost ?: 0
         if (repairCost > 0 && player.level < repairCost) {
             // Not enough experience - don't process repair
             return
@@ -267,9 +339,13 @@ class CraftingListener(private val plugin: Skills) : Listener {
             // Slot 0-2 are output slots
             if (event.rawSlot in 0..2 && event.currentItem != null) {
                 val potion = event.currentItem!!
-                if (potion.type.name.contains("POTION")) {
+                // Only freshly brewed potions (tagged in onBrew), and only when taken out
+                if (potion.type.name.contains("POTION") && isUnclaimedBrew(potion) && takesItemFromSlot(event)) {
                     // Process the potion with alchemy skill
-                    val processedPotion = plugin.craftingManager.processBrewing(player, potion.clone())
+                    val unclaimed = potion.clone().apply {
+                        editMeta { it.persistentDataContainer.remove(brewedKey) }
+                    }
+                    val processedPotion = plugin.craftingManager.processBrewing(player, unclaimed)
 
                     if (event.click.isShiftClick) {
                         // Shift-click: vanilla quick-move overwrites slot modifications
@@ -285,6 +361,21 @@ class CraftingListener(private val plugin: Skills) : Listener {
             }
         }
     }
+
+    /**
+     * Tag potions produced by the brewing stand so they can be credited once when taken out
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    fun onBrew(event: BrewEvent) {
+        event.results.forEach { result ->
+            if (result != null && result.type.name.contains("POTION")) {
+                result.editMeta { it.persistentDataContainer.set(brewedKey, PersistentDataType.BYTE, 1) }
+            }
+        }
+    }
+
+    private fun isUnclaimedBrew(item: ItemStack): Boolean =
+        item.itemMeta?.persistentDataContainer?.has(brewedKey, PersistentDataType.BYTE) == true
 
     @EventHandler(priority = EventPriority.HIGH)
     fun onScrollToSpellbook(event: InventoryClickEvent) {
@@ -303,6 +394,13 @@ class CraftingListener(private val plugin: Skills) : Listener {
             return
         }
         if (!plugin.spellbookManager.isSpellbook(clicked)) {
+            return
+        }
+
+        // Stacked spellbooks share one ItemStack: writing would teach every book in the stack
+        if (clicked.amount > 1) {
+            plugin.messageSender.send(player, MessageKey.COMMON_BOOK_STACKED)
+            event.isCancelled = true
             return
         }
 

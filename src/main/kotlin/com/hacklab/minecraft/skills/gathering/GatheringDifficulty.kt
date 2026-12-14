@@ -51,6 +51,11 @@ object GatheringDifficulty {
         // Tuff and Calcite
         Material.TUFF to 5,
         Material.CALCITE to 5,
+        // Cinnabar and Sulfur (26.3)
+        Material.CINNABAR to 10,
+        Material.SULFUR to 10,
+        Material.POTENT_SULFUR to 15,   // 硫黄の上位版
+        Material.SULFUR_SPIKE to 10,    // 鍾乳石（POINTED_DRIPSTONE）と同じ
         // Dripstone
         Material.DRIPSTONE_BLOCK to 10,
         Material.POINTED_DRIPSTONE to 10,
@@ -104,6 +109,8 @@ object GatheringDifficulty {
         Material.DARK_OAK_LOG to 20,
         Material.MANGROVE_LOG to 25,
         Material.CHERRY_LOG to 30,
+        Material.PALE_OAK_LOG to 30,
+        Material.POPLAR_LOG to 15,
         Material.CRIMSON_STEM to 35,
         Material.WARPED_STEM to 35
     )

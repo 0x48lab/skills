@@ -128,6 +128,8 @@ object CraftDifficulty {
         put(Material.BOOKSHELF, CraftInfo(SkillType.CRAFTING, 12, gainMultiplier = 4))
         // Chiseled Bookshelf: 6 planks + 3 slabs = 9 -> multiplier 4
         put(Material.CHISELED_BOOKSHELF, CraftInfo(SkillType.CRAFTING, 15, gainMultiplier = 4))
+        // 棚（1.21.9+）: 吊り看板と同じ難易度帯。オークで定義し、下の木材展開で全木材（ポプラ含む）に広げる
+        put(Material.OAK_SHELF, CraftInfo(SkillType.CRAFTING, 6))
         put(Material.CRAFTING_TABLE, CraftInfo(SkillType.CRAFTING, 3, gainMultiplier = 2))
         put(Material.LOOM, CraftInfo(SkillType.CRAFTING, 8, gainMultiplier = 2))
         // Cartography Table: 4 planks + 2 paper = 6 -> multiplier 3
@@ -928,6 +930,60 @@ object CraftDifficulty {
         put(Material.GRANITE_WALL, CraftInfo(SkillType.CRAFTING, 6))
         put(Material.STONE_SLAB, CraftInfo(SkillType.CRAFTING, 6))
         put(Material.STONE_STAIRS, CraftInfo(SkillType.CRAFTING, 6))
+
+        // ===== 26.3 追加分 =====
+        fun putByName(name: String, difficulty: Int, gainMultiplier: Int = 1) {
+            Material.getMaterial(name)?.let { putIfAbsent(it, CraftInfo(SkillType.CRAFTING, difficulty, gainMultiplier)) }
+        }
+
+        // 辰砂・硫黄の石材（凝灰岩と同じ難易度帯）
+        listOf("CINNABAR", "SULFUR").forEach { stone ->
+            putByName("${stone}_SLAB", 6)
+            putByName("${stone}_STAIRS", 6)
+            putByName("${stone}_WALL", 6)
+            putByName("${stone}_BRICKS", 15)
+            putByName("${stone}_BRICK_SLAB", 12)
+            putByName("${stone}_BRICK_STAIRS", 12)
+            putByName("${stone}_BRICK_WALL", 12)
+            putByName("POLISHED_$stone", 12)
+            putByName("POLISHED_${stone}_SLAB", 10)
+            putByName("POLISHED_${stone}_STAIRS", 10)
+            putByName("POLISHED_${stone}_WALL", 10)
+            putByName("CHISELED_$stone", 18)
+        }
+
+        // 羊毛・コンクリートのハーフブロック/階段、クッション（白で定義し、下の色展開で全色に広げる）
+        putByName("WHITE_WOOL_SLAB", 4)
+        putByName("WHITE_WOOL_STAIRS", 5)
+        putByName("WHITE_CONCRETE_SLAB", 10)
+        putByName("WHITE_CONCRETE_STAIRS", 10)
+        putByName("WHITE_CUSHION", 6, gainMultiplier = 2)
+
+        // ===== 系統の自動展開 =====
+        // 新しい木材・色・ベッドが追加されても、基準（オーク・白・白いベッド）と同じ設定を引き継ぐ。
+        // 明示的に設定済みのものは上書きしない。
+        val woodTypes = Material.entries
+            .filter { !it.isLegacy && it.name.endsWith("_PLANKS") }
+            .map { it.name.removeSuffix("_PLANKS") }
+        entries.filter { it.key.name.startsWith("OAK_") || it.key.name.startsWith("STRIPPED_OAK_") }
+            .map { it.key to it.value }
+            .forEach { (oak, info) ->
+                woodTypes.forEach { wood ->
+                    Material.getMaterial(oak.name.replaceFirst("OAK_", "${wood}_"))?.let { putIfAbsent(it, info) }
+                }
+            }
+
+        entries.filter { it.key.name.startsWith("WHITE_") }
+            .map { it.key to it.value }
+            .forEach { (white, info) ->
+                org.bukkit.DyeColor.entries.forEach { color ->
+                    Material.getMaterial(white.name.replaceFirst("WHITE_", "${color.name}_"))?.let { putIfAbsent(it, info) }
+                }
+            }
+
+        get(Material.WHITE_BED)?.let { bedInfo ->
+            Material.entries.filter { !it.isLegacy && it.name.endsWith("_BED") }.forEach { putIfAbsent(it, bedInfo) }
+        }
     }
 
     fun getCraftInfo(material: Material): CraftInfo? = craftInfoMap[material]

@@ -16,6 +16,7 @@ import org.bukkit.event.player.PlayerBedEnterEvent
 import org.bukkit.event.player.PlayerBedLeaveEvent
 import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerQuitEvent
+import org.bukkit.event.world.ClockTimeSkipEvent
 import org.bukkit.event.world.TimeSkipEvent
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -169,10 +170,12 @@ class SleepListener(private val plugin: Skills) : Listener {
     /**
      * When night is skipped (by sleeping), clear all virtually sleeping players in that world
      */
-    @EventHandler(priority = EventPriority.MONITOR)
-    fun onTimeSkip(event: TimeSkipEvent) {
-        if (event.skipReason == TimeSkipEvent.SkipReason.NIGHT_SKIP) {
-            plugin.sleepCommand.onDayStart(event.world)
-        }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    fun onTimeSkip(event: ClockTimeSkipEvent) {
+        if (event.skipReason != ClockTimeSkipEvent.SkipReason.NIGHT_SKIP) return
+        // 26.3: paper-global.yml の time.affects-all-worlds が true のときは、ワールドを持たない
+        // ClockTimeSkipEvent だけが発火される（TimeSkipEvent は来ない）。その場合は全ワールドの朝として扱う
+        val worlds = (event as? TimeSkipEvent)?.let { listOf(it.world) } ?: plugin.server.worlds
+        worlds.forEach { plugin.sleepCommand.onDayStart(it) }
     }
 }

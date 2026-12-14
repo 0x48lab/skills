@@ -83,10 +83,10 @@ class StealingManager(private val plugin: Skills) {
 
             val stolen = equipmentItem.clone()
             when (slot) {
-                45 -> target.inventory.helmet = null
-                46 -> target.inventory.chestplate = null
-                47 -> target.inventory.leggings = null
-                48 -> target.inventory.boots = null
+                45 -> target.inventory.setHelmet(ItemStack.empty())
+                46 -> target.inventory.setChestplate(ItemStack.empty())
+                47 -> target.inventory.setLeggings(ItemStack.empty())
+                48 -> target.inventory.setBoots(ItemStack.empty())
                 49 -> target.inventory.setItemInOffHand(ItemStack(org.bukkit.Material.AIR))
             }
 

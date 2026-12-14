@@ -133,6 +133,9 @@ class SummonManager(private val plugin: Skills) {
                 if (entity.isValid) {
                     dispelSummon(entity)
                     plugin.messageSender.send(player, MessageKey.MAGIC_SUMMON_DESPAWNED)
+                } else {
+                    // Already dead/removed: make sure it no longer counts toward the limit
+                    untrackSummon(entity)
                 }
             }
         }.runTaskLater(plugin, duration.toLong())
@@ -161,15 +164,20 @@ class SummonManager(private val plugin: Skills) {
     }
 
     /**
+     * Stop tracking a summoned creature (death, despawn) so it frees its summon slot
+     */
+    fun untrackSummon(entity: Entity) {
+        val summonerUuid = getSummoner(entity) ?: return
+        activeSummons[summonerUuid]?.remove(entity.uniqueId)
+    }
+
+    /**
      * Dispel a single summoned creature
      */
     fun dispelSummon(entity: Entity) {
         if (!isSummoned(entity)) return
 
-        val summonerUuid = getSummoner(entity)
-        if (summonerUuid != null) {
-            activeSummons[summonerUuid]?.remove(entity.uniqueId)
-        }
+        untrackSummon(entity)
 
         // Remove entity with effect
         entity.world.spawnParticle(
@@ -222,6 +230,14 @@ class SummonManager(private val plugin: Skills) {
      */
     fun onPlayerQuit(player: Player) {
         dispelAllSummons(player)
+    }
+
+    /**
+     * Dispel every tracked summon of online players (plugin disable),
+     * so summons don't linger in the world as untracked mobs after a restart
+     */
+    fun dispelAllOnlineSummons() {
+        plugin.server.onlinePlayers.forEach { dispelAllSummons(it) }
     }
 
     /**

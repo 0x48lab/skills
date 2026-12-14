@@ -37,7 +37,6 @@ class ScoreboardManager(private val plugin: Skills) {
         updateTask = object : BukkitRunnable() {
             override fun run() {
                 tickCounter++
-                val shouldRegenMana = tickCounter % 5 == 0  // Every 5 seconds
                 val shouldSyncTeams = tickCounter % TEAM_SYNC_INTERVAL == 0  // Every ~30 seconds
 
                 // Sync teams periodically instead of every update
@@ -48,11 +47,6 @@ class ScoreboardManager(private val plugin: Skills) {
                 Bukkit.getOnlinePlayers().forEach { player ->
                     if (shouldUpdateScoreboard(player)) {
                         updateScoreboard(player)
-                    }
-
-                    // Natural mana regeneration (INT-based) every 5 seconds
-                    if (shouldRegenMana) {
-                        plugin.manaManager.processNaturalRegeneration(player)
                     }
                 }
             }

@@ -147,6 +147,9 @@ class GatheringListener(private val plugin: Skills) : Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onBlockBreak(event: BlockBreakEvent) {
+        // Permission-check events fired by chain chopping itself: not a real player break
+        if (plugin.chainChoppingManager.isChainBreaking) return
+
         val player = event.player
 
         // Breaking blocks breaks hiding/invisibility

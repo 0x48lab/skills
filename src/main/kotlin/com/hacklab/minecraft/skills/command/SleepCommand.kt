@@ -103,7 +103,7 @@ class SleepCommand(private val plugin: Skills) : CommandExecutor {
 
         // Get the required percentage (default is 100%)
         val requiredPercentage = try {
-            world.getGameRuleValue(org.bukkit.GameRule.PLAYERS_SLEEPING_PERCENTAGE) ?: 100
+            world.getGameRuleValue(org.bukkit.GameRules.PLAYERS_SLEEPING_PERCENTAGE) ?: 100
         } catch (e: Exception) {
             100
         }

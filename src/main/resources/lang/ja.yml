@@ -49,6 +49,7 @@ magic:
   spell_not_in_book: "<red>その魔法はスペルブックにありません。"
   no_reagents: "<red>必要な触媒がありません。"
   no_mana: "<red>マナが足りません。"
+  scroll_missing: "<red>{spell}のスクロールが見つからないため、魔法は不発に終わりました。"
   out_of_range: "<red>ターゲットが範囲外です。"
   interrupted: "<red>詠唱が中断されました！"
   # バフ魔法
@@ -389,6 +390,7 @@ common:
   "no": "いいえ"
   none: "なし"
   unknown: "不明"
+  book_stacked: "<red>スタックを分けてから使ってください（1冊ずつしか使えません）。"
   enabled: "有効"
   disabled: "無効"
 

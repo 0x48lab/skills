@@ -18,6 +18,9 @@ class MobRewardListener(private val plugin: Skills) : Listener {
     fun onEntityDeath(event: EntityDeathEvent) {
         val entity = event.entity
 
+        // Summoned creatures give no rewards
+        if (plugin.summonManager.isSummoned(entity)) return
+
         // Only process if killed by a player
         val killer = entity.killer ?: return
 

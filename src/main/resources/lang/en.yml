@@ -49,6 +49,7 @@ magic:
   spell_not_in_book: "<red>That spell is not in your spellbook."
   no_reagents: "<red>You don't have the required reagents."
   no_mana: "<red>Not enough mana."
+  scroll_missing: "<red>The {spell} scroll is no longer in your inventory. The spell fizzles."
   out_of_range: "<red>Target is out of range."
   interrupted: "<red>Spell interrupted!"
   # Buff spells
@@ -385,6 +386,7 @@ common:
   "no": "No"
   none: "None"
   unknown: "Unknown"
+  book_stacked: "<red>Split the stack first. Only a single book can be used."
   enabled: "Enabled"
   disabled: "Disabled"
 

@@ -46,6 +46,7 @@ enum class MessageKey(val path: String) {
     MAGIC_SPELL_NOT_IN_BOOK("magic.spell_not_in_book"),
     MAGIC_NO_REAGENTS("magic.no_reagents"),
     MAGIC_NO_MANA("magic.no_mana"),
+    MAGIC_SCROLL_MISSING("magic.scroll_missing"),
     MAGIC_OUT_OF_RANGE("magic.out_of_range"),
     MAGIC_INTERRUPTED("magic.interrupted"),
 
@@ -318,6 +319,7 @@ enum class MessageKey(val path: String) {
     COMMON_NO("common.no"),
     COMMON_NONE("common.none"),
     COMMON_UNKNOWN("common.unknown"),
+    COMMON_BOOK_STACKED("common.book_stacked"),
     COMMON_ENABLED("common.enabled"),
     COMMON_DISABLED("common.disabled"),
 

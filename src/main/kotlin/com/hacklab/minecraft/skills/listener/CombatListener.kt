@@ -51,6 +51,10 @@ class CombatListener(private val plugin: Skills) : Listener {
             0.0
         }
 
+        // Spell damage to mobs is already fully calculated by SpellManager;
+        // don't run it through the melee/ranged pipeline again
+        if (plugin.spellManager.isSpellDamageInProgress(target)) return
+
         // Player attacking
         if (attacker != null && target is LivingEntity) {
             // Cancel attack if player is in spell targeting mode, and process the target click instead
@@ -263,8 +267,8 @@ class CombatListener(private val plugin: Skills) : Listener {
         val entity = event.entity
         val killer = entity.killer
 
-        // Process kill for skill gains (Anatomy)
-        if (killer != null) {
+        // Process kill for skill gains (Anatomy) - summons can't be farmed
+        if (killer != null && !plugin.summonManager.isSummoned(entity)) {
             plugin.combatManager.processKill(killer, entity)
         }
     }

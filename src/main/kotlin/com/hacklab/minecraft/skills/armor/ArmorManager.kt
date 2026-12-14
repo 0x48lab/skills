@@ -115,19 +115,19 @@ class ArmorManager(private val plugin: Skills) {
 
         val removed = when (item.type) {
             equipment.helmet?.type -> {
-                equipment.helmet = null
+                equipment.setHelmet(ItemStack.empty())
                 true
             }
             equipment.chestplate?.type -> {
-                equipment.chestplate = null
+                equipment.setChestplate(ItemStack.empty())
                 true
             }
             equipment.leggings?.type -> {
-                equipment.leggings = null
+                equipment.setLeggings(ItemStack.empty())
                 true
             }
             equipment.boots?.type -> {
-                equipment.boots = null
+                equipment.setBoots(ItemStack.empty())
                 true
             }
             else -> false

@@ -6,7 +6,7 @@ description: UO-style skill system for Minecraft
 author: hacklab
 
 softdepend:
-  - notoriety
+  - Notoriety
   - Vault
 
 commands:

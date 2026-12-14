@@ -29,7 +29,7 @@ class MobRewardManager(private val plugin: Skills) {
         }
 
         // Get mob stats
-        val mobStats = plugin.combatConfig.getMobStats(entityType)
+        val mobStats = plugin.combatConfig.getRewardStats(entityType)
 
         // Check reward chance
         if (mobStats.rewardChance <= 0) {

@@ -25,6 +25,9 @@ class ScrollLootListener(private val plugin: Skills) : Listener {
      */
     @EventHandler(priority = EventPriority.NORMAL)
     fun onEntityDeath(event: EntityDeathEvent) {
+        // Summoned creatures drop nothing
+        if (plugin.summonManager.isSummoned(event.entity)) return
+
         // Only drop if killed by player
         val killer = event.entity.killer ?: return
 

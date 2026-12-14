@@ -61,7 +61,10 @@ class PlayerListener(private val plugin: Skills) : Listener {
         plugin.localeManager.removePlayer(player.uniqueId)
         plugin.cooldownManager.clearCooldowns(player.uniqueId)
         plugin.survivalListener.removePlayer(player.uniqueId)
-        plugin.scoreboardManager.cleanupPlayer(player.uniqueId)
+        // scoreboardManager is only initialized when the scoreboard is enabled
+        if (plugin.isScoreboardInitialized()) {
+            plugin.scoreboardManager.cleanupPlayer(player.uniqueId)
+        }
         plugin.staminaManager.cleanup(player.uniqueId)
         plugin.chunkLimitManager.cleanup(player.uniqueId)
         plugin.summonManager.onPlayerQuit(player)
