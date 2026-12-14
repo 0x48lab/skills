@@ -171,7 +171,7 @@ class SleepListener(private val plugin: Skills) : Listener {
      */
     @EventHandler(priority = EventPriority.MONITOR)
     fun onTimeSkip(event: TimeSkipEvent) {
-        if (event.skipReason == TimeSkipEvent.SkipReason.NIGHT_SKIP) {
+        if (event.skipReason == org.bukkit.event.world.ClockTimeSkipEvent.SkipReason.NIGHT_SKIP) {
             plugin.sleepCommand.onDayStart(event.world)
         }
     }
