@@ -54,6 +54,8 @@ object GatheringDifficulty {
         // Cinnabar and Sulfur (26.3)
         Material.CINNABAR to 10,
         Material.SULFUR to 10,
+        Material.POTENT_SULFUR to 15,   // 硫黄の上位版
+        Material.SULFUR_SPIKE to 10,    // 鍾乳石（POINTED_DRIPSTONE）と同じ
         // Dripstone
         Material.DRIPSTONE_BLOCK to 10,
         Material.POINTED_DRIPSTONE to 10,

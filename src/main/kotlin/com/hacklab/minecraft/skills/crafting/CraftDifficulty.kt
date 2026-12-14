@@ -128,6 +128,8 @@ object CraftDifficulty {
         put(Material.BOOKSHELF, CraftInfo(SkillType.CRAFTING, 12, gainMultiplier = 4))
         // Chiseled Bookshelf: 6 planks + 3 slabs = 9 -> multiplier 4
         put(Material.CHISELED_BOOKSHELF, CraftInfo(SkillType.CRAFTING, 15, gainMultiplier = 4))
+        // 棚（1.21.9+）: 吊り看板と同じ難易度帯。オークで定義し、下の木材展開で全木材（ポプラ含む）に広げる
+        put(Material.OAK_SHELF, CraftInfo(SkillType.CRAFTING, 6))
         put(Material.CRAFTING_TABLE, CraftInfo(SkillType.CRAFTING, 3, gainMultiplier = 2))
         put(Material.LOOM, CraftInfo(SkillType.CRAFTING, 8, gainMultiplier = 2))
         // Cartography Table: 4 planks + 2 paper = 6 -> multiplier 3

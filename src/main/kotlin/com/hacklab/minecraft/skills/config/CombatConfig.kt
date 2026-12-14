@@ -184,6 +184,18 @@ class CombatConfig(private val plugin: Skills) {
     }
 
     /**
+     * Mob stats for kill rewards: unlisted non-hostile mobs never pay the DEFAULT reward
+     */
+    fun getRewardStats(entityType: EntityType): MobStats {
+        mobStats[entityType]?.let { return it }
+        return if (com.hacklab.minecraft.skills.economy.MobRewardPolicy.earnsDefaultReward(entityType)) {
+            defaultMobStats
+        } else {
+            defaultMobStats.copy(rewardMin = 0, rewardMax = 0, rewardChance = 0)
+        }
+    }
+
+    /**
      * Get physical defense for hit chance calculation
      */
     fun getPhysicalDefense(entityType: EntityType): Int {
