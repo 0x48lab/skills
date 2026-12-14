@@ -7,6 +7,7 @@ import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.entity.Player
+import org.bukkit.event.block.BlockBreakEvent
 import org.bukkit.scheduler.BukkitRunnable
 import java.util.LinkedList
 
@@ -17,7 +18,11 @@ import java.util.LinkedList
  *
  * Algorithm:
  * - First block (player-broken): only search upward (prevent going into ground)
- * - Subsequent blocks: search all 26 directions (capture entire branches)
+ * - Subsequent blocks: search upward and horizontally (capture branches), never downward,
+ *   so cutting the middle of a trunk leaves the part below intact
+ * - Horizontal spread is capped around the broken block so the chain can't run into
+ *   adjacent log structures
+ * - Each block fires a BlockBreakEvent so protection plugins can deny it
  */
 class ChainChoppingManager(private val plugin: Skills) {
 
@@ -34,10 +39,11 @@ class ChainChoppingManager(private val plugin: Skills) {
         Triple(-1, 1, -1)
     )
 
-    // All 26 directions (used for subsequent blocks to capture branches)
-    private val allDirections: List<Triple<Int, Int, Int>> = buildList {
+    // Horizontal + upward directions (17) used for subsequent blocks to capture branches.
+    // Downward is excluded: the chain must never go below where the player cut.
+    private val branchDirections: List<Triple<Int, Int, Int>> = buildList {
         for (dx in -1..1) {
-            for (dy in -1..1) {
+            for (dy in 0..1) {
                 for (dz in -1..1) {
                     if (dx != 0 || dy != 0 || dz != 0) {
                         add(Triple(dx, dy, dz))
@@ -49,6 +55,14 @@ class ChainChoppingManager(private val plugin: Skills) {
 
     // Blocks processed per tick to reduce server load
     private val blocksPerTick = 5
+
+    // Max horizontal distance (blocks) from the broken block the chain may spread
+    private val maxHorizontalRadius = 8
+
+    // True while this manager fires its own BlockBreakEvent (main thread only).
+    // GatheringListener must ignore those events to avoid recursive chain chopping / skill gains.
+    var isChainBreaking = false
+        private set
 
     /**
      * Calculate max chain count based on Lumberjacking skill.
@@ -110,9 +124,11 @@ class ChainChoppingManager(private val plugin: Skills) {
                 break
             }
 
-            // Find ALL neighbors (26 directions) for branch detection
-            for ((dx, dy, dz) in allDirections) {
+            // Find neighbors (up + horizontal) for branch detection
+            for ((dx, dy, dz) in branchDirections) {
                 val neighbor = current.getRelative(dx, dy, dz)
+                if (Math.abs(neighbor.x - startBlock.x) > maxHorizontalRadius ||
+                    Math.abs(neighbor.z - startBlock.z) > maxHorizontalRadius) continue
                 if (isSameLogType(neighbor.type, logType) && !visited.contains(neighbor.location)) {
                     queue.add(neighbor)
                     visited.add(neighbor.location)
@@ -177,6 +193,9 @@ class ChainChoppingManager(private val plugin: Skills) {
 
                     // Check if block is still the same type (wasn't broken by something else)
                     if (GatheringDifficulty.isLog(block.type)) {
+                        // Let protection plugins (regions, claims, Notoriety territory) deny the break
+                        if (!player.isOnline || !canBreak(player, block)) continue
+
                         // Get drops before breaking
                         val drops = block.getDrops(player.inventory.itemInMainHand)
 
@@ -202,6 +221,21 @@ class ChainChoppingManager(private val plugin: Skills) {
     }
 
     /**
+     * Fire a BlockBreakEvent for a chain-chopped block.
+     * @return false if another plugin cancelled it (or disabled its drops)
+     */
+    private fun canBreak(player: Player, block: Block): Boolean {
+        val event = BlockBreakEvent(block, player)
+        isChainBreaking = true
+        try {
+            plugin.server.pluginManager.callEvent(event)
+        } finally {
+            isChainBreaking = false
+        }
+        return !event.isCancelled && event.isDropItems
+    }
+
+    /**
      * Process chain chopping when a log is broken.
      * @param player The player breaking the log
      * @param brokenBlock The block that was broken
@@ -211,7 +245,7 @@ class ChainChoppingManager(private val plugin: Skills) {
     fun processChainChopping(player: Player, brokenBlock: Block, logType: Material): Int {
         val maxChain = getMaxChainCount(player)
 
-        // Find connected logs (upward only)
+        // Find connected logs (never below the broken block)
         val connectedLogs = findConnectedLogs(brokenBlock, logType, maxChain)
 
         // Execute chain chopping if there are logs to break

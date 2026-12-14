@@ -9,6 +9,7 @@ import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.Particle
 import org.bukkit.Sound
+import org.bukkit.entity.Entity
 import org.bukkit.entity.LivingEntity
 import org.bukkit.entity.Player
 import org.bukkit.entity.SmallFireball
@@ -17,6 +18,7 @@ import org.bukkit.potion.PotionEffect
 import org.bukkit.potion.PotionEffectType
 import org.bukkit.scheduler.BukkitRunnable
 import org.bukkit.util.Vector
+import java.util.UUID
 import kotlin.random.Random
 
 class SpellManager(private val plugin: Skills) {
@@ -33,6 +35,9 @@ class SpellManager(private val plugin: Skills) {
     val spellDamageKey = NamespacedKey(plugin, "spell_damage")
     val spellTypeKey = NamespacedKey(plugin, "spell_type")
 
+    // Entities currently receiving spell damage via damageMobBySpell (main thread only)
+    private val spellDamageTargets: MutableSet<UUID> = mutableSetOf()
+
     /**
      * Attempt to cast a spell
      * @param targetPlayer For PLAYER_OR_SELF spells, the pre-selected target player (from command argument)
@@ -42,10 +47,9 @@ class SpellManager(private val plugin: Skills) {
 
         // Check if using scroll
         if (useScroll) {
-            // Scrolls bypass spellbook and reagent requirements
-            // But still need mana (reduced for scrolls)
-            val scrollManaCost = spell.baseMana / 2.0
-            if (data.mana < scrollManaCost) {
+            // Scrolls bypass spellbook and reagent requirements, but still need mana.
+            // Must match the cost actually charged in finalizeCast (consumeMana).
+            if (!plugin.manaManager.hasEnoughMana(player, spell)) {
                 plugin.messageSender.send(player, MessageKey.MAGIC_NO_MANA)
                 return CastResult.NO_MANA
             }
@@ -175,9 +179,21 @@ class SpellManager(private val plugin: Skills) {
             getScrollQualityBonus(caster, spell)
         } else 0.0
 
-        // Consume scroll (consumed on both success and failure, but not on cancel)
+        // Re-validate resources at fire time: the player may have dropped reagents,
+        // the scroll or lost mana during the cast. Fizzle without effect if so.
+        if (!plugin.manaManager.hasEnoughMana(caster, spell)) {
+            plugin.messageSender.send(caster, MessageKey.MAGIC_NO_MANA)
+            return false
+        }
         if (useScroll) {
-            plugin.scrollManager.consumeScroll(caster, spell)
+            // Consume scroll (consumed on both success and failure, but not on cancel)
+            if (!plugin.scrollManager.consumeScroll(caster, spell)) {
+                plugin.messageSender.send(caster, MessageKey.MAGIC_SCROLL_MISSING, "spell" to spell.displayName)
+                return false
+            }
+        } else if (!plugin.reagentManager.hasReagents(caster, spell)) {
+            plugin.messageSender.send(caster, MessageKey.MAGIC_NO_REAGENTS)
+            return false
         }
 
         // Calculate success chance
@@ -463,7 +479,7 @@ class SpellManager(private val plugin: Skills) {
                                         if (entity is Player) {
                                             applyMagicDamage(casterRef, entity, perTickDamage)
                                         } else {
-                                            entity.damage(perTickDamage, casterRef)
+                                            damageMobBySpell(casterRef, entity, perTickDamage)
                                         }
                                         entity.fireTicks = 60  // Set on fire
                                     }
@@ -1470,6 +1486,23 @@ class SpellManager(private val plugin: Skills) {
         return 20.0
     }
 
+    /**
+     * Damage a mob with spell damage, attributing it to the caster (aggro, kill credit)
+     * while telling CombatListener not to run the melee pipeline on it.
+     * Without the guard, the caster's held-item skill would roll hit chance and
+     * Tactics/Anatomy/STR/mob defense would be applied on top of the spell damage.
+     */
+    private fun damageMobBySpell(caster: Player?, target: LivingEntity, damage: Double) {
+        spellDamageTargets.add(target.uniqueId)
+        try {
+            target.damage(damage, caster)
+        } finally {
+            spellDamageTargets.remove(target.uniqueId)
+        }
+    }
+
+    fun isSpellDamageInProgress(entity: Entity): Boolean = entity.uniqueId in spellDamageTargets
+
     fun applyMagicDamage(caster: Player?, target: LivingEntity, damage: Double) {
         if (target is Player) {
             // Process through combat manager for player targets
@@ -1482,7 +1515,7 @@ class SpellManager(private val plugin: Skills) {
             plugin.skillManager.tryGainSkill(target, SkillType.RESISTING_SPELLS, 50)
         } else {
             // Direct damage to mobs
-            target.damage(damage, caster)
+            damageMobBySpell(caster, target, damage)
         }
 
         // Eval Int skill gain: triggers on ANY magic damage (PvE only, not PvP)

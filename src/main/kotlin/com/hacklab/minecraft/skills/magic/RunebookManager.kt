@@ -17,6 +17,7 @@ import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemFlag
 import org.bukkit.inventory.ItemStack
 import org.bukkit.persistence.PersistentDataType
+import java.util.UUID
 
 /**
  * ルーンブック管理 - チェストのようにルーンを保存するシンプルな仕組み
@@ -25,6 +26,9 @@ class RunebookManager(private val plugin: Skills) {
 
     private val runebookKey = NamespacedKey(plugin, "runebook")
     private val runesKey = NamespacedKey(plugin, "runebook_runes")
+    // Unique per-book id: books with different ids never stack, so saving can't
+    // write the same runes into every book of a stack
+    private val instanceKey = NamespacedKey(plugin, "runebook_instance")
 
     // ルーン用PDCキー（RuneManagerと互換）
     private val runeKey = NamespacedKey(plugin, "rune")
@@ -107,25 +111,46 @@ class RunebookManager(private val plugin: Skills) {
     /**
      * インベントリの内容をルーンブックに保存
      */
-    fun saveFromInventory(runebook: ItemStack, inventory: Inventory, useJapanese: Boolean) {
-        if (!isRunebook(runebook)) return
+    /**
+     * @return 保存されなかったアイテム（ルーン以外・重複分・上限超過分）。呼び出し側で返却すること
+     */
+    fun saveFromInventory(runebook: ItemStack, inventory: Inventory, useJapanese: Boolean): List<ItemStack> {
+        val leftovers = mutableListOf<ItemStack>()
+        if (!isRunebook(runebook)) {
+            // 保存先がない場合は中身をすべて返却（消失防止）
+            inventory.contents.filterNotNull().filter { !it.type.isAir }.forEach { leftovers.add(it) }
+            inventory.clear()
+            return leftovers
+        }
 
         val entries = mutableListOf<RuneEntry>()
 
         // 全スロットをスキャンしてルーンを収集
         for (i in 0 until GUI_SIZE) {
             val item = inventory.getItem(i) ?: continue
+            if (item.type.isAir) continue
             val entry = extractRuneEntry(item)
-            if (entry != null) {
-                entries.add(entry)
+            if (entry == null || entries.size >= MAX_RUNES) {
+                leftovers.add(item.clone())
+                continue
+            }
+            entries.add(entry)
+            // 1エントリ = ルーン1個。スタック分の残りは返却
+            if (item.amount > 1) {
+                leftovers.add(item.clone().apply { amount = item.amount - 1 })
             }
         }
+        inventory.clear()
 
         // ルーンブックに保存
-        val meta = runebook.itemMeta ?: return
+        val meta = runebook.itemMeta ?: return leftovers
         meta.persistentDataContainer.set(runesKey, PersistentDataType.STRING, gson.toJson(entries))
+        if (!meta.persistentDataContainer.has(instanceKey, PersistentDataType.STRING)) {
+            meta.persistentDataContainer.set(instanceKey, PersistentDataType.STRING, UUID.randomUUID().toString())
+        }
         updateLore(meta, entries.size, useJapanese)
         runebook.itemMeta = meta
+        return leftovers
     }
 
     private fun updateLore(meta: org.bukkit.inventory.meta.ItemMeta, runeCount: Int, useJapanese: Boolean) {

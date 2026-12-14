@@ -15,12 +15,16 @@ import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.BookMeta
 import org.bukkit.persistence.PersistentDataType
 import java.io.File
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 class SpellbookManager(private val plugin: Skills) {
     private val spellbookKey = NamespacedKey(plugin, "spellbook")
     private val spellsKey = NamespacedKey(plugin, "spells")
     private val languageKey = NamespacedKey(plugin, "spellbook_lang")
+    // Unique per-book id: books with different ids never stack, so one write can't
+    // affect a whole stack (stacked books share a single ItemStack)
+    private val instanceKey = NamespacedKey(plugin, "spellbook_instance")
 
     private val localization: MutableMap<Language, YamlConfiguration> = ConcurrentHashMap()
 
@@ -261,6 +265,10 @@ class SpellbookManager(private val plugin: Skills) {
         newMeta.persistentDataContainer.set(spellbookKey, PersistentDataType.BYTE, 1)
         newMeta.persistentDataContainer.set(spellsKey, PersistentDataType.STRING, spellsString)
         newMeta.persistentDataContainer.set(languageKey, PersistentDataType.STRING, lang.code)
+        newMeta.persistentDataContainer.set(
+            instanceKey, PersistentDataType.STRING,
+            meta.persistentDataContainer.get(instanceKey, PersistentDataType.STRING) ?: UUID.randomUUID().toString()
+        )
 
         if (spells.isEmpty()) {
             val emptyPage = Component.text()

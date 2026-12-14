@@ -16,6 +16,7 @@ import org.bukkit.event.block.Action
 import org.bukkit.event.inventory.ClickType
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryCloseEvent
+import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.inventory.EquipmentSlot
@@ -51,6 +52,11 @@ class RunebookListener(private val plugin: Skills) : Listener {
         event.isCancelled = true
 
         val player = event.player
+        // スタックしたルーンの書は1つのItemStackを共有するため、保存内容が全冊に複製される
+        if (item.amount > 1) {
+            plugin.messageSender.send(player, com.hacklab.minecraft.skills.i18n.MessageKey.COMMON_BOOK_STACKED)
+            return
+        }
         plugin.runebookManager.openGUI(player, item)
         openRunebooks[player.uniqueId] = item
         player.world.playSound(player.location, Sound.ITEM_BOOK_PAGE_TURN, 0.5f, 1.0f)
@@ -67,6 +73,20 @@ class RunebookListener(private val plugin: Skills) : Listener {
 
         // ルーンブックGUIかどうか確認
         if (!isRunebookGUI(event.view.title())) return
+
+        // 数字キー/オフハンド入れ替えはカーソルを経由せずアイテムを出し入れできるため禁止
+        if (event.click == ClickType.NUMBER_KEY || event.click == ClickType.SWAP_OFFHAND) {
+            event.isCancelled = true
+            return
+        }
+
+        // 開いているルーンの書自体を動かす/捨てることは禁止
+        // （保存先が移動すると中身が消える・複製される）
+        val current = event.currentItem
+        if (event.rawSlot >= RunebookManager.GUI_SIZE && current != null && current.isSimilar(runebook)) {
+            event.isCancelled = true
+            return
+        }
 
         // ルーンブックに入れようとしているアイテムをチェック
         // 1. カーソルにアイテムを持ってルーンブック内をクリック
@@ -125,7 +145,29 @@ class RunebookListener(private val plugin: Skills) : Listener {
 
         // インベントリの内容をルーンブックに保存
         val useJapanese = plugin.localeManager.getLanguage(player) == Language.JAPANESE
-        plugin.runebookManager.saveFromInventory(runebook, event.inventory, useJapanese)
+        val leftovers = plugin.runebookManager.saveFromInventory(runebook, event.inventory, useJapanese)
+
+        // 保存できなかったアイテムは消さずに返却
+        leftovers.forEach { item ->
+            player.inventory.addItem(item).values.forEach { drop ->
+                player.world.dropItemNaturally(player.location, drop)
+            }
+        }
+    }
+
+    /**
+     * ドラッグでルーン以外をルーンブックに入れることを禁止
+     */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    fun onInventoryDrag(event: InventoryDragEvent) {
+        val player = event.whoClicked as? Player ?: return
+        if (!openRunebooks.containsKey(player.uniqueId)) return
+        if (!isRunebookGUI(event.view.title())) return
+
+        val touchesRunebook = event.rawSlots.any { it < RunebookManager.GUI_SIZE }
+        if (touchesRunebook && !plugin.runebookManager.isValidMarkedRune(event.oldCursor)) {
+            event.isCancelled = true
+        }
     }
 
     @EventHandler

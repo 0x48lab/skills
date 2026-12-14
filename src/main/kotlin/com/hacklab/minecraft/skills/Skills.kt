@@ -190,6 +190,9 @@ class Skills : JavaPlugin() {
     lateinit var anatomyVisionManager: com.hacklab.minecraft.skills.combat.AnatomyVisionManager
         private set
 
+    // scoreboardManager is only initialized when the scoreboard is enabled in config
+    fun isScoreboardInitialized(): Boolean = ::scoreboardManager.isInitialized
+
     // Stamina
     lateinit var staminaManager: StaminaManager
         private set
@@ -313,6 +316,11 @@ class Skills : JavaPlugin() {
         // Cleanup active spell effects (Fly, etc.)
         if (::activeSpellManager.isInitialized) {
             activeSpellManager.shutdown()
+        }
+
+        // Remove summoned creatures
+        if (::summonManager.isInitialized) {
+            summonManager.dispelAllOnlineSummons()
         }
 
         // Cleanup floating texts
@@ -465,6 +473,7 @@ class Skills : JavaPlugin() {
         pm.registerEvents(PlayerListener(this), this)
         pm.registerEvents(CombatListener(this), this)
         anatomyVisionManager = com.hacklab.minecraft.skills.combat.AnatomyVisionManager(this).also { it.start() }
+        pm.registerEvents(SummonListener(this), this)
         pm.registerEvents(ArmorListener(this), this)
         pm.registerEvents(CraftingListener(this), this)
         pm.registerEvents(GatheringListener(this), this)
@@ -642,7 +651,14 @@ class Skills : JavaPlugin() {
         // Hide timeout checker
         hidingManager.startTimeoutChecker()
 
-        // Note: Natural mana regeneration is handled by ScoreboardManager.startUpdateTask()
+        // Natural mana regeneration (INT-based) every 5 seconds.
+        // Independent of the scoreboard so it still runs when the scoreboard is disabled
+        // and isn't affected by the scoreboard update interval.
+        object : BukkitRunnable() {
+            override fun run() {
+                server.onlinePlayers.forEach { manaManager.processNaturalRegeneration(it) }
+            }
+        }.runTaskTimer(this, 100L, 100L)
 
         // Chunk limit cleanup (every 5 minutes)
         object : BukkitRunnable() {
