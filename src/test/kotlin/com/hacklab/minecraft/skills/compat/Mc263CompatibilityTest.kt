@@ -198,4 +198,20 @@ class Mc263CompatibilityTest {
             .filter { GatheringDifficulty.getLumberDifficulty(it) == 10 && it !in setOf(Material.OAK_LOG, Material.BIRCH_LOG, Material.SPRUCE_LOG) }
         assertTrue(defaulted.isEmpty(), "既定値のまま: $defaulted")
     }
+
+    /**
+     * Paper 26.x は依存プラグイン名を大文字小文字まで区別する。
+     * softdepend の綴りが違うと読み込み順が保証されず、Notoriety 連携が無効になる（26.3 移行で発生）。
+     */
+    @Test
+    fun `softdepend のプラグイン名が実際の名前と完全一致する`() {
+        val yml = YamlConfiguration.loadConfiguration(
+            InputStreamReader(javaClass.classLoader.getResourceAsStream("plugin.yml")!!, Charsets.UTF_8)
+        )
+        val actualNames = setOf("Notoriety", "Vault")
+        val soft = yml.getStringList("softdepend")
+        val wrong = soft.filter { it !in actualNames && actualNames.any { n -> n.equals(it, ignoreCase = true) } }
+        assertTrue(wrong.isEmpty(), "大文字小文字が違う softdepend: $wrong")
+        assertTrue("Notoriety" in soft, "Notoriety が softdepend にない: $soft")
+    }
 }
