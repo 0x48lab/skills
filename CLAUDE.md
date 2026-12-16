@@ -3801,7 +3801,7 @@ Skills (メインプラグイン)
 
 
 ## Active Technologies
-- Kotlin 2.3.0, JVM 21 + Paper API 1.21.11-R0.1-SNAPSHOT (001-spellbook-scroll-acquisition)
+- Kotlin 2.5.0, JVM 25 + Paper API 26.3 (001-spellbook-scroll-acquisition)
 - SQLite (既存の player_skills, player_data テーブル) (001-spellbook-scroll-acquisition)
 
 ## Recent Changes
@@ -3816,4 +3816,4 @@ Skills (メインプラグイン)
 - 023-party-system: 魔法ターゲティングフェーズ中の攻撃キャンセル修正（CombatListener + TargetingListener）
 - 0.4.13: Added SkillsAPI for external plugin integration via ServicesManager
 - 0.4.12: Added blank spellbook option to admin give command
-- 001-spellbook-scroll-acquisition: Added Kotlin 2.3.0, JVM 21 + Paper API 1.21.11-R0.1-SNAPSHOT
+- 001-spellbook-scroll-acquisition: Added Kotlin 2.5.0, JVM 25 + Paper API 26.3

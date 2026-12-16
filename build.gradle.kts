@@ -1,10 +1,7 @@
-import java.net.URI
-import java.security.MessageDigest
-
 plugins {
-    kotlin("jvm") version "2.3.0"
-    id("com.gradleup.shadow") version "8.3.9"
-    id("xyz.jpenilla.run-paper") version "2.3.1"
+    kotlin("jvm") version "2.5.0"
+    id("com.gradleup.shadow") version "9.6.1"
+    id("xyz.jpenilla.run-paper") version "3.1.0"
 }
 
 group = "com.hacklab.minecraft"
@@ -52,34 +49,8 @@ tasks.test {
     useJUnitPlatform()
 }
 
-// run-paper 2.x が使う Paper ダウンロード API v2 は提供終了したため、サーバー jar は Fill API v3 から自前で取得する
-// （run-paper 3.x は Gradle 9 が必要なので、Gradle を上げるまではこの方式）
-val paperBuild = "26.3-277"
-val paperSha256 = "7b1ede07ecd07adea3b6fa1f6438a4e05c9ad7884306f9f91529e702be66c425"
-val paperJar = layout.projectDirectory.file("run/paper-$paperBuild.jar")
-
-val downloadPaper by tasks.registering {
-    description = "Download the Paper server jar used by runServer"
-    outputs.file(paperJar)
-    doLast {
-        val target = paperJar.asFile
-        if (target.exists()) return@doLast
-        target.parentFile.mkdirs()
-        val url = "https://fill-data.papermc.io/v1/objects/$paperSha256/paper-$paperBuild.jar"
-        URI(url).toURL().openStream().use { input -> target.outputStream().use { input.copyTo(it) } }
-        val actual = MessageDigest.getInstance("SHA-256")
-            .digest(target.readBytes()).joinToString("") { "%02x".format(it) }
-        if (actual != paperSha256) {
-            target.delete()
-            throw GradleException("Paper jar checksum mismatch: $actual")
-        }
-    }
-}
-
 tasks {
     runServer {
-        dependsOn(downloadPaper)
-        serverJar(paperJar.asFile)
         minecraftVersion("26.3")
         // Notoriety 連携も確認できるよう同時に読み込む（先に roleplaygame で ./gradlew build しておく）
         pluginJars(fileTree("../roleplaygame/build/libs") { include("notoriety-*-all.jar") })
@@ -101,7 +72,9 @@ tasks.shadowJar {
     // Relocate Kotlin to avoid conflicts with other plugins
     relocate("kotlin", "com.hacklab.minecraft.skills.kotlin")
 
-    // Merge META-INF/services so all bundled JDBC drivers (java.sql.Driver) are registered
+    // Merge META-INF/services so all bundled JDBC drivers (java.sql.Driver) are registered.
+    // Shadow 9 drops duplicate files by default, so service files must be let through to be merged.
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
     mergeServiceFiles()
 }
 

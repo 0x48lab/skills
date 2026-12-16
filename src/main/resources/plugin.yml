@@ -1,7 +1,7 @@
 name: Skills
 version: '${version}'
 main: com.hacklab.minecraft.skills.Skills
-api-version: '1.21'
+api-version: '26.3'
 description: UO-style skill system for Minecraft
 author: hacklab
 
