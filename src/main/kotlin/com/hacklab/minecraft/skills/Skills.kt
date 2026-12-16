@@ -34,6 +34,7 @@ import com.hacklab.minecraft.skills.i18n.PlayerLocaleManager
 import com.hacklab.minecraft.skills.listener.*
 import com.hacklab.minecraft.skills.magic.*
 import com.hacklab.minecraft.skills.moblimit.MobLimitManager
+import com.hacklab.minecraft.skills.skill.SkillBookManager
 import com.hacklab.minecraft.skills.skill.SkillManager
 import com.hacklab.minecraft.skills.skill.SkillTitleManager
 import com.hacklab.minecraft.skills.taming.AnimalLoreManager
@@ -89,6 +90,8 @@ class Skills : JavaPlugin() {
     lateinit var skillManager: SkillManager
         private set
     lateinit var skillTitleManager: SkillTitleManager
+        private set
+    lateinit var skillBookManager: SkillBookManager
         private set
 
     // Combat
@@ -373,6 +376,7 @@ class Skills : JavaPlugin() {
         // Skills
         skillManager = SkillManager(this)
         skillTitleManager = SkillTitleManager(this)
+        skillBookManager = SkillBookManager(this)
 
         // Combat
         combatManager = CombatManager(this)
@@ -518,6 +522,9 @@ class Skills : JavaPlugin() {
         // Runebook GUI
         runebookListener = RunebookListener(this)
         pm.registerEvents(runebookListener, this)
+
+        // Skill book (スキルの書)
+        pm.registerEvents(SkillBookListener(this), this)
 
         // Sleep
         pm.registerEvents(SleepListener(this), this)

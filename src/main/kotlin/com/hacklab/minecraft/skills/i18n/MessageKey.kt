@@ -335,6 +335,7 @@ enum class MessageKey(val path: String) {
     ADMIN_HELP_GIVE_RUNE("admin.help.give_rune"),
     ADMIN_HELP_GIVE_REAGENTS("admin.help.give_reagents"),
     ADMIN_HELP_GIVE_SCROLL("admin.help.give_scroll"),
+    ADMIN_HELP_GIVE_SKILLBOOK("admin.help.give_skillbook"),
 
     // Admin usage
     ADMIN_USAGE_CHECK("admin.usage.check"),
@@ -344,6 +345,7 @@ enum class MessageKey(val path: String) {
     ADMIN_USAGE_RESET("admin.usage.reset"),
     ADMIN_USAGE_GIVE("admin.usage.give"),
     ADMIN_USAGE_SCROLL("admin.usage.scroll"),
+    ADMIN_USAGE_SKILLBOOK("admin.usage.skillbook"),
 
     // Admin messages
     ADMIN_PLAYER_NOT_FOUND_OR_NEVER_JOINED("admin.player_not_found_or_never_joined"),
@@ -369,6 +371,22 @@ enum class MessageKey(val path: String) {
     ADMIN_UNKNOWN_SPELL("admin.unknown_spell"),
     ADMIN_UNKNOWN_SPELL_LIST("admin.unknown_spell_list"),
     ADMIN_UNKNOWN_ITEM("admin.unknown_item"),
+    ADMIN_GAVE_SKILLBOOK("admin.gave_skillbook"),
+
+    // Skill book (スキルの書)
+    SKILLBOOK_ITEM_NAME("skillbook.item_name"),
+    SKILLBOOK_ITEM_LORE_1("skillbook.item_lore_1"),
+    SKILLBOOK_ITEM_LORE_2("skillbook.item_lore_2"),
+    SKILLBOOK_ITEM_LORE_3("skillbook.item_lore_3"),
+    SKILLBOOK_INVALID("skillbook.invalid"),
+    SKILLBOOK_ALREADY_AT_TARGET("skillbook.already_at_target"),
+    SKILLBOOK_CAP_BLOCKED("skillbook.cap_blocked"),
+    SKILLBOOK_CONFIRM_RAISE("skillbook.confirm_raise"),
+    SKILLBOOK_CONFIRM_RAISE_PARTIAL("skillbook.confirm_raise_partial"),
+    SKILLBOOK_CONFIRM_DECREASE("skillbook.confirm_decrease"),
+    SKILLBOOK_CONFIRM_PROMPT("skillbook.confirm_prompt"),
+    SKILLBOOK_USED("skillbook.used"),
+    SKILLBOOK_USED_PARTIAL("skillbook.used_partial"),
 
     // Skills command
     SKILLS_HEADER("skills.header"),

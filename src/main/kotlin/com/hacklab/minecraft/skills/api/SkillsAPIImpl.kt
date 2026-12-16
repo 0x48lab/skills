@@ -1,6 +1,7 @@
 package com.hacklab.minecraft.skills.api
 
 import com.hacklab.minecraft.skills.Skills
+import com.hacklab.minecraft.skills.skill.SkillRaiseCalculator
 import com.hacklab.minecraft.skills.skill.SkillType
 import com.hacklab.minecraft.skills.skill.StatType
 import org.bukkit.entity.Player
@@ -35,10 +36,25 @@ class SkillsAPIImpl(private val plugin: Skills) : SkillsAPI {
 
     override fun addSkill(player: Player, skillName: String, amount: Double): Double? {
         val skillType = resolveSkillType(skillName) ?: return null
-        val currentValue = plugin.skillManager.getSkillValue(player, skillType)
-        val newValue = max(0.0, min(100.0, currentValue + amount))
-        plugin.skillManager.setSkill(player, skillType, newValue)
-        return newValue
+        val data = plugin.playerDataManager.getPlayerData(player)
+        val currentValue = data.getSkillValue(skillType)
+
+        if (amount <= 0.0) {
+            // Lowering never touches the total cap
+            val newValue = max(0.0, min(100.0, currentValue + amount))
+            plugin.skillManager.setSkill(player, skillType, newValue)
+            return newValue
+        }
+
+        // Raising respects the total skill cap with the same rule as natural gain:
+        // other skills (DOWN first, then UP; never LOCKED) are lowered to make room,
+        // and if that is not enough the raise is reduced to what fits.
+        val plan = SkillRaiseCalculator.plan(data, skillType, currentValue + amount)
+        if (plan.canApply) {
+            SkillRaiseCalculator.apply(data, plan)
+            data.updateMaxStats()
+        }
+        return data.getSkillValue(skillType)
     }
 
     override fun hasSkillLevel(player: Player, skillName: String, minLevel: Double): Boolean {

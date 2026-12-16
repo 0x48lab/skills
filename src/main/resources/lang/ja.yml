@@ -286,6 +286,7 @@ admin:
     give_rune: "<white>/skilladmin give <プレイヤー> rune"
     give_reagents: "<white>/skilladmin give <プレイヤー> reagents"
     give_scroll: "<white>/skilladmin give <プレイヤー> scroll <魔法|all>"
+    give_skillbook: "<white>/skilladmin give <プレイヤー> skillbook <スキル> <値>"
   # 使用法メッセージ
   usage:
     check: "<red>使用法: /skilladmin check <プレイヤー>"
@@ -295,6 +296,7 @@ admin:
     reset: "<red>使用法: /skilladmin reset <プレイヤー>"
     give: "<red>使用法: /skilladmin give <プレイヤー> <アイテム>"
     scroll: "<red>使用法: /skilladmin give <プレイヤー> scroll <魔法|all>"
+    skillbook: "<red>使用法: /skilladmin give <プレイヤー> skillbook <スキル> <値(1-100)>"
   # 結果メッセージ
   player_not_found_or_never_joined: "<red>プレイヤーが見つからないか、サーバーに参加したことがありません: {player}"
   player_skills_header: "<gold>═══ {player}のスキル ═══"
@@ -319,6 +321,7 @@ admin:
   unknown_spell: "<red>不明な魔法: {spell}"
   unknown_spell_list: "<gray>利用可能な魔法: {spells}"
   unknown_item: "<red>不明なアイテム: {item}"
+  gave_skillbook: "<green>{player}にスキルの書（{skill} → {target}）を渡しました"
 
 # 言語メッセージ
 language:
@@ -534,3 +537,19 @@ party:
 ui:
   separator: "<gray>━━━━━━━━━━━━━━━━"
   separator_thin: "<gray>─── {text} ───"
+
+# スキルの書
+skillbook:
+  item_name: "<gold>スキルの書：{skill} → {target}"
+  item_lore_1: "<gray>使うと {skill} が {target} まで上がる"
+  item_lore_2: "<gray>スキル合計上限 {cap} を超える分は ▼（下降設定）のスキルが下がる"
+  item_lore_3: "<dark_gray>右クリックで確認 → もう一度右クリックで使用"
+  invalid: "<red>このスキルの書は壊れていて使えません。"
+  already_at_target: "<yellow>{skill} はすでに {current} です（この書は {target} まで）。書は消費されません。"
+  cap_blocked: "<yellow>スキル合計が上限 {cap} に達していて、下げられるスキル（▼）がありません。{skill} は上がらないため、書は消費されません。"
+  confirm_raise: "<aqua>{skill} は {from} → {to} まで上がります。"
+  confirm_raise_partial: "<aqua>{skill} は {from} → {to} まで上がります。<yellow>（合計上限 {cap} のため、目標 {target} には届きません）"
+  confirm_decrease: "<red>代わりに {skills} が下がります（合計 {amount} 下がります）"
+  confirm_prompt: "<gray>{seconds}秒以内にもう一度右クリックで使用します。"
+  used: "<green>スキルの書を使用しました：{skill} {from} → {to}"
+  used_partial: "<yellow>合計上限 {cap} のため、目標 {target} までは上がりませんでした。"

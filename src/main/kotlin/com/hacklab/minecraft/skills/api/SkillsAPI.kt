@@ -44,12 +44,19 @@ interface SkillsAPI {
     fun setSkill(player: Player, skillName: String, value: Double): Boolean
 
     /**
-     * Add to a skill value (respects cap).
+     * Add to a skill value (respects caps).
+     *
+     * The result is clamped to 0.0 - 100.0. When [amount] is positive and the
+     * total would exceed the 700-point total skill cap, other skills are lowered
+     * using the same rule as natural skill gain (DOWN-locked skills first, then
+     * UP skills, least recently used first; LOCKED skills are never lowered).
+     * If they cannot be lowered enough, the skill rises only as far as fits
+     * (possibly not at all). The skill's own lock mode is not checked.
      *
      * @param player The player
      * @param skillName Skill name
      * @param amount Amount to add (can be negative)
-     * @return New skill value, or null if skill not found
+     * @return New skill value (may be less than current + amount), or null if skill not found
      */
     fun addSkill(player: Player, skillName: String, amount: Double): Double?
 

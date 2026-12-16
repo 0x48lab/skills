@@ -286,6 +286,7 @@ admin:
     give_rune: "<white>/skilladmin give <player> rune"
     give_reagents: "<white>/skilladmin give <player> reagents"
     give_scroll: "<white>/skilladmin give <player> scroll <spell|all>"
+    give_skillbook: "<white>/skilladmin give <player> skillbook <skill> <value>"
   # Usage messages
   usage:
     check: "<red>Usage: /skilladmin check <player>"
@@ -295,6 +296,7 @@ admin:
     reset: "<red>Usage: /skilladmin reset <player>"
     give: "<red>Usage: /skilladmin give <player> <item>"
     scroll: "<red>Usage: /skilladmin give <player> scroll <spell|all>"
+    skillbook: "<red>Usage: /skilladmin give <player> skillbook <skill> <value(1-100)>"
   # Result messages
   player_not_found_or_never_joined: "<red>Player not found or has never joined: {player}"
   player_skills_header: "<gold>═══ {player}'s Skills ═══"
@@ -319,6 +321,7 @@ admin:
   unknown_spell: "<red>Unknown spell: {spell}"
   unknown_spell_list: "<gray>Available spells: {spells}"
   unknown_item: "<red>Unknown item: {item}"
+  gave_skillbook: "<green>Gave Skill Book ({skill} → {target}) to {player}"
 
 # Language messages
 language:
@@ -534,3 +537,19 @@ party:
 ui:
   separator: "<gray>━━━━━━━━━━━━━━━━"
   separator_thin: "<gray>─── {text} ───"
+
+# Skill book
+skillbook:
+  item_name: "<gold>Skill Book: {skill} → {target}"
+  item_lore_1: "<gray>Raises {skill} to {target} when used"
+  item_lore_2: "<gray>Points over the {cap} total cap are taken from ▼ (DOWN) skills"
+  item_lore_3: "<dark_gray>Right-click to preview, right-click again to use"
+  invalid: "<red>This skill book is damaged and cannot be used."
+  already_at_target: "<yellow>{skill} is already {current} (this book raises it to {target}). The book was not used."
+  cap_blocked: "<yellow>Your skill total is at the {cap} cap and no skill can be lowered (▼). {skill} cannot rise, so the book was not used."
+  confirm_raise: "<aqua>{skill} will rise {from} → {to}."
+  confirm_raise_partial: "<aqua>{skill} will rise {from} → {to}. <yellow>(The {cap} total cap prevents reaching {target})"
+  confirm_decrease: "<red>To make room, {skills} will go down (total -{amount})"
+  confirm_prompt: "<gray>Right-click again within {seconds} seconds to use it."
+  used: "<green>Used skill book: {skill} {from} → {to}"
+  used_partial: "<yellow>The {cap} total cap prevented reaching {target}."

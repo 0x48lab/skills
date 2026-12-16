@@ -54,6 +54,7 @@ class SkillAdminCommand(private val plugin: Skills) : CommandExecutor, TabComple
         plugin.messageSender.send(sender, MessageKey.ADMIN_HELP_GIVE_RUNE)
         plugin.messageSender.send(sender, MessageKey.ADMIN_HELP_GIVE_REAGENTS)
         plugin.messageSender.send(sender, MessageKey.ADMIN_HELP_GIVE_SCROLL)
+        plugin.messageSender.send(sender, MessageKey.ADMIN_HELP_GIVE_SKILLBOOK)
         sender.sendMessage(
             Component.text("/skilladmin migrate - Migrate SQLite data into the active MySQL/PostgreSQL database")
                 .color(NamedTextColor.GRAY)
@@ -161,15 +162,10 @@ class SkillAdminCommand(private val plugin: Skills) : CommandExecutor, TabComple
 
         // Join all arguments between player and value as skill name
         val skillName = args.drop(1).dropLast(1).joinToString(" ")
-        val skill = SkillType.fromDisplayName(skillName)
-            ?: SkillType.entries.find { it.name.equals(skillName.replace(" ", "_"), ignoreCase = true) }
-            ?: SkillType.entries.find { it.displayName.equals(skillName, ignoreCase = true) }
+        val skill = resolveSkill(skillName)
 
         if (skill == null) {
-            plugin.messageSender.send(sender, MessageKey.ADMIN_UNKNOWN_SKILL, "skill" to skillName)
-            plugin.messageSender.send(sender, MessageKey.ADMIN_UNKNOWN_SKILL_LIST,
-                "skills" to SkillType.entries.joinToString(", ") { it.displayName }
-            )
+            sendUnknownSkill(sender, skillName)
             return
         }
 
@@ -178,6 +174,21 @@ class SkillAdminCommand(private val plugin: Skills) : CommandExecutor, TabComple
             "player" to target.name,
             "skill" to skill.displayName,
             "value" to value.toString()
+        )
+    }
+
+    /**
+     * Resolve a skill from a display name ("Heat Resistance") or enum-style name ("Heat_Resistance").
+     */
+    private fun resolveSkill(skillName: String): SkillType? =
+        SkillType.fromDisplayName(skillName)
+            ?: SkillType.entries.find { it.name.equals(skillName.replace(" ", "_"), ignoreCase = true) }
+            ?: SkillType.entries.find { it.displayName.equals(skillName, ignoreCase = true) }
+
+    private fun sendUnknownSkill(sender: CommandSender, skillName: String) {
+        plugin.messageSender.send(sender, MessageKey.ADMIN_UNKNOWN_SKILL, "skill" to skillName)
+        plugin.messageSender.send(sender, MessageKey.ADMIN_UNKNOWN_SKILL_LIST,
+            "skills" to SkillType.entries.joinToString(", ") { it.displayName }
         )
     }
 
@@ -366,6 +377,42 @@ class SkillAdminCommand(private val plugin: Skills) : CommandExecutor, TabComple
                     )
                 }
             }
+            "skillbook" -> {
+                // give <player> skillbook <skill...> <value>
+                if (args.size < 4) {
+                    plugin.messageSender.send(sender, MessageKey.ADMIN_USAGE_SKILLBOOK)
+                    plugin.messageSender.send(sender, MessageKey.ADMIN_USAGE_SET_NOTE)
+                    return
+                }
+                val valueStr = args.last()
+                val parsed = valueStr.toDoubleOrNull()
+                if (parsed == null || parsed.isNaN() || parsed <= 0.0 || parsed > SkillType.MAX_SKILL_VALUE) {
+                    plugin.messageSender.send(sender, MessageKey.ADMIN_INVALID_VALUE,
+                        "value" to valueStr,
+                        "min" to "0.1",
+                        "max" to "100"
+                    )
+                    return
+                }
+                // Skill values have 0.1 resolution
+                val value = Math.round(parsed * 10.0) / 10.0
+                val skillName = args.drop(2).dropLast(1).joinToString(" ")
+                val skill = resolveSkill(skillName)
+                if (skill == null) {
+                    sendUnknownSkill(sender, skillName)
+                    return
+                }
+                val lang = plugin.localeManager.getLanguage(target)
+                val book = plugin.skillBookManager.createSkillBook(skill, value, lang)
+                target.inventory.addItem(book).values.forEach { leftover ->
+                    target.world.dropItemNaturally(target.location, leftover)
+                }
+                plugin.messageSender.send(sender, MessageKey.ADMIN_GAVE_SKILLBOOK,
+                    "player" to target.name,
+                    "skill" to skill.displayName,
+                    "target" to com.hacklab.minecraft.skills.skill.SkillBookManager.formatValue(value)
+                )
+            }
             else -> plugin.messageSender.send(sender, MessageKey.ADMIN_UNKNOWN_ITEM, "item" to args[1])
         }
     }
@@ -383,7 +430,7 @@ class SkillAdminCommand(private val plugin: Skills) : CommandExecutor, TabComple
                     .filter { it.lowercase().startsWith(args[2].lowercase()) }
                 "setstat" -> listOf("STR", "DEX", "INT")
                     .filter { it.lowercase().startsWith(args[2].lowercase()) }
-                "give" -> listOf("spellbook", "runebook", "rune", "reagents", "scroll")
+                "give" -> listOf("spellbook", "runebook", "rune", "reagents", "scroll", "skillbook")
                     .filter { it.startsWith(args[2].lowercase()) }
                 else -> emptyList()
             }
@@ -395,6 +442,17 @@ class SkillAdminCommand(private val plugin: Skills) : CommandExecutor, TabComple
                 }
                 args[0].equals("give", ignoreCase = true) && args[2].equals("spellbook", ignoreCase = true) -> {
                     listOf("blank", "full").filter { it.startsWith(args[3].lowercase()) }
+                }
+                args[0].equals("give", ignoreCase = true) && args[2].equals("skillbook", ignoreCase = true) -> {
+                    // Underscored names so multi-word skills stay a single argument
+                    SkillType.entries.map { it.displayName.replace(" ", "_") }
+                        .filter { it.lowercase().startsWith(args[3].lowercase()) }
+                }
+                else -> emptyList()
+            }
+            5 -> when {
+                args[0].equals("give", ignoreCase = true) && args[2].equals("skillbook", ignoreCase = true) -> {
+                    listOf("100", "90", "80", "70", "50").filter { it.startsWith(args[4]) }
                 }
                 else -> emptyList()
             }
